@@ -41,3 +41,13 @@ logs/
 # Runtime uploads and installed theme packages (per-site data)
 DeepWeb.Web/wwwroot/uploads/
 DeepWeb.Web/wwwroot/themes/
+
+# Data Protection keys (per-server secrets)
+DeepWeb.Web/App_Data/
+App_Data/
+
+# Local database backups
+backups/
+
+# dotnet publish output
+publish/

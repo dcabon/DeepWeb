@@ -28,14 +28,16 @@ public class DeepWebFactory : WebApplicationFactory<Program>
     private readonly string _storagePath =
         Path.Combine(Path.GetTempPath(), $"deepweb-tests-storage-{Guid.NewGuid():N}");
 
+    protected virtual string EnvironmentName => "Production";
     protected virtual string ConfiguredLogin => AdminLogin;
     protected virtual string ConfiguredPassword => AdminPassword;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Production");
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_databasePath}");
         builder.UseSetting("Storage:Path", _storagePath);
+        builder.UseSetting("DataProtection:KeysPath", Path.Combine(_storagePath, "keys"));
         builder.UseSetting("Admin:Username", ConfiguredLogin);
         builder.UseSetting("Admin:Password", ConfiguredPassword);
     }
@@ -117,8 +119,15 @@ public class FreshInstallFactory : DeepWebFactory
     protected override bool SetupCompleted => false;
 }
 
-public class UnconfiguredAdminFactory : DeepWebFactory
+/// <summary>Brak danych admina. Produkcja w ogóle nie wystartuje, więc logowanie sprawdzamy w Development.</summary>
+public class UnconfiguredAdminFactory(string environmentName = "Development") : DeepWebFactory
 {
+    protected override string EnvironmentName => environmentName;
     protected override string ConfiguredLogin => string.Empty;
     protected override string ConfiguredPassword => string.Empty;
+}
+
+public class SamplePasswordFactory : DeepWebFactory
+{
+    protected override string ConfiguredPassword => "TwojeHaslo123!";
 }

@@ -20,8 +20,9 @@ so the same code can power several different sites.
 dotnet run --project DeepWeb.Web
 ```
 
-1. Set the admin login and password in `DeepWeb.Web/appsettings.json` (`Admin:Username`, `Admin:Password`) —
-   in production use environment variables (`Admin__Username`, `Admin__Password`).
+1. In development the admin login is `admin` / `TwojeHaslo123!` (`appsettings.Development.json`).
+   In production set `Admin__Username` and `Admin__Password` (min. 12 characters): the app refuses to start
+   without them or with the sample password.
 2. Open the site. Until setup is finished **every page redirects to `/setup`**, which requires the admin login.
 3. The wizard has four steps, each saved immediately:
    1. **Name** – site name, home page heading and tagline,
@@ -33,6 +34,18 @@ The wizard can be re-run any time from **Admin → Site settings → Run wizard*
 The database (`deepweb.db`), uploads (`uploads/`) and installed themes (`themes/`) are per-site data
 and are not in git. Uploads and themes go to `wwwroot` by default; set `Storage:Path` (e.g. a Docker volume)
 to keep them outside the code — they are still served under `/uploads/…` and `/themes/…`.
+
+After the wizard finishes, the site gets one **Example article** and one **Example quiz** that show every
+feature (sections with a table of contents, tags, images, formatting, quiz questions with images).
+Edit or delete them in the admin panel.
+
+## Deploying to Linux (Nginx / Apache)
+
+See [`deploy/README.md`](deploy/README.md). In short: `deploy/publish.sh x64` builds a self-contained package,
+`sudo ./install.sh` on the server installs it as a systemd service listening on `127.0.0.1:5000`, and the
+included Nginx or Apache config (plus `certbot`) puts HTTPS in front of it. All site data (database, uploads,
+themes, login keys) lives in `/var/lib/deepweb`, so it survives restarts and code updates; `deepweb-backup`
+makes consistent backups.
 
 ## Themes
 

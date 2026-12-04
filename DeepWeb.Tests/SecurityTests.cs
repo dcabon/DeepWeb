@@ -228,6 +228,34 @@ public class LoginHardeningTests
     }
 
     [Fact]
+    public void Production_refuses_to_start_without_a_real_admin_password()
+    {
+        using var unconfigured = new UnconfiguredAdminFactory("Production");
+        var missing = Assert.ThrowsAny<Exception>(() => unconfigured.CreateHttpsClient());
+        Assert.Contains("Admin__Password", missing.ToString());
+
+        using var sample = new SamplePasswordFactory();
+        var weak = Assert.ThrowsAny<Exception>(() => sample.CreateHttpsClient());
+        Assert.Contains("przykładowe", weak.ToString());
+    }
+
+    [Fact]
+    public async Task Plain_http_behind_a_proxy_is_redirected_to_https_instead_of_failing()
+    {
+        using var factory = new DeepWebFactory();
+        var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("http://deepweb.test"),
+            AllowAutoRedirect = false
+        });
+
+        var response = await client.GetAsync("/admin/login");
+
+        Assert.Equal(HttpStatusCode.PermanentRedirect, response.StatusCode);
+        Assert.Equal("https://deepweb.test/admin/login", response.Headers.Location!.ToString());
+    }
+
+    [Fact]
     public async Task Repeated_login_attempts_are_rate_limited()
     {
         using var factory = new DeepWebFactory();

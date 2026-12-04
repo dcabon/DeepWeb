@@ -2,6 +2,7 @@ using DeepWeb.Infrastructure.Data;
 using DeepWeb.Web.Modules.ApiBlocks;
 using DeepWeb.Web.Modules.Themes;
 using DeepWeb.Web.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -36,8 +37,24 @@ builder.Services.AddScoped<ThemePackageService>();
 // Moduł bloków API. Własne typy bloków: builder.Services.AddApiBlockHandler<MojHandler>();
 builder.Services.AddApiBlocks(builder.Configuration);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Dane strony muszą przetrwać restart i aktualizację kodu (np. na serwerze Linux pod /var/lib/deepweb).
+// Względne ścieżki liczymy od katalogu aplikacji, a nie od bieżącego katalogu procesu (systemd, IIS, Docker).
+var connectionString = PersistentStorage.PrepareSqliteConnectionString(
+    builder.Configuration.GetConnectionString("DefaultConnection"), builder.Environment.ContentRootPath);
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+// Klucze szyfrujące ciasteczka logowania i tokeny formularzy. Bez zapisu na dysk każdy restart
+// wylogowuje admina i unieważnia otwarte formularze.
+builder.Services.AddDataProtection()
+    .SetApplicationName("DeepWeb")
+    .PersistKeysToFileSystem(new DirectoryInfo(PersistentStorage.PrepareDirectory(
+        builder.Configuration["DataProtection:KeysPath"] ?? Path.Combine("App_Data", "keys"),
+        builder.Environment.ContentRootPath)));
+
+if (!builder.Environment.IsDevelopment())
+{
+    PersistentStorage.EnsureAdminCredentialsConfigured(builder.Configuration);
+}
 
 // Ochrona przed zgadywaniem hasła: limit prób logowania na adres IP.
 builder.Services.AddRateLimiter(options =>
@@ -79,6 +96,13 @@ builder.Services.AddHsts(options =>
 builder.Services.AddHttpsRedirection(options =>
 {
     options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
+    // Za Nginx/Apache aplikacja nie widzi portu HTTPS, więc bez tego żądanie po HTTP nie byłoby
+    // przekierowane i trafiałoby na ciasteczka tylko-HTTPS (błąd 500). Inny port: zmienna HTTPS_PORT.
+    if (!builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configuration["HTTPS_PORT"]) &&
+        string.IsNullOrEmpty(builder.Configuration["https_port"]))
+    {
+        options.HttpsPort = 443;
+    }
 });
 
 // Prod: ciasteczka tylko po HTTPS z prefiksem __Host-. Development: dopuszczamy też http://localhost
@@ -147,9 +171,9 @@ app.Use(async (context, next) =>
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; " +
         "img-src 'self' data: https: https://www.google-analytics.com https://www.googletagmanager.com; " +
-        "style-src 'self' 'unsafe-inline' https://cdn.quilljs.com https://fonts.googleapis.com; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "font-src 'self' data: https://fonts.gstatic.com; " +
-        "script-src 'self' 'unsafe-inline' https://cdn.quilljs.com https://www.googletagmanager.com https://www.google-analytics.com; " +
+        "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; " +
         "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com; " +
         "upgrade-insecure-requests; block-all-mixed-content";
 

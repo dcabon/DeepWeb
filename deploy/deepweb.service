@@ -1,0 +1,37 @@
+# /etc/systemd/system/deepweb.service — DeepWeb jako usługa systemowa.
+# Aplikacja słucha tylko na 127.0.0.1:5000; ruch z internetu przyjmuje Nginx albo Apache.
+[Unit]
+Description=DeepWeb (ASP.NET Core)
+After=network.target
+
+[Service]
+Type=exec
+User=deepweb
+Group=deepweb
+WorkingDirectory=/opt/deepweb
+ExecStart=/opt/deepweb/DeepWeb.Web
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=deepweb
+
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Environment=DOTNET_NOLOGO=1
+# Hasło admina, domena itp. — plik tylko dla roota (chmod 600).
+EnvironmentFile=/etc/deepweb/deepweb.env
+
+# Kod jest tylko do odczytu; zapisywać wolno wyłącznie do katalogu danych.
+ReadWritePaths=/var/lib/deepweb
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

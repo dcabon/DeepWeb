@@ -61,24 +61,28 @@ public class IndexModel : PageModel
         });
     }
 
-    public async Task<IActionResult> OnPostCreateAsync(string title, string summary, string content, 
+    public async Task<IActionResult> OnPostCreateAsync(string? title, string? summary, string? content,
         int categoryId, string? tags, string? sourceName, string? sourceUrl, string? imageUrl, bool isPublished = false)
     {
+        if (await ValidateAsync(title, categoryId) is { } error)
+            return error;
+
+        var now = DateTime.UtcNow;
         var article = new Article
         {
-            Title = title,
-            Slug = GenerateSlug(title),
-            Summary = summary,
-            Content = content,
+            Title = title!.Trim(),
+            Slug = await UniqueSlugAsync(title, excludeId: null),
+            Summary = summary?.Trim() ?? string.Empty,
+            Content = content ?? string.Empty,
             CategoryId = categoryId,
-            SourceName = sourceName,
-            SourceUrl = sourceUrl,
-            ImageUrl = imageUrl,
+            SourceName = NullIfEmpty(sourceName),
+            SourceUrl = NullIfEmpty(sourceUrl),
+            ImageUrl = NullIfEmpty(imageUrl),
             IsPublished = isPublished,
             IsActive = true,
-            PublishedAt = isPublished ? DateTime.UtcNow : DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            PublishedAt = now,
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _context.Articles.Add(article);
@@ -86,32 +90,71 @@ public class IndexModel : PageModel
 
         await UpdateArticleTags(article.Id, tags);
 
-        return new JsonResult(new { success = true });
+        return new JsonResult(new { success = true, id = article.Id, slug = article.Slug });
     }
 
-    public async Task<IActionResult> OnPostEditAsync(int id, string title, string summary, string content,
+    public async Task<IActionResult> OnPostEditAsync(int id, string? title, string? summary, string? content,
         int categoryId, string? tags, string? sourceName, string? sourceUrl, string? imageUrl, bool isPublished = false)
     {
         var article = await _context.Articles.FindAsync(id);
         if (article == null)
             return NotFound();
 
-        article.Title = title;
-        article.Slug = GenerateSlug(title);
-        article.Summary = summary;
-        article.Content = content;
+        if (await ValidateAsync(title, categoryId) is { } error)
+            return error;
+
+        // Adres artykułu zmienia się tylko razem z tytułem, żeby zapis bez zmian nie psuł linków.
+        if (!string.Equals(article.Title, title!.Trim(), StringComparison.Ordinal))
+        {
+            article.Slug = await UniqueSlugAsync(title, excludeId: id);
+        }
+
+        article.Title = title.Trim();
+        article.Summary = summary?.Trim() ?? string.Empty;
+        article.Content = content ?? string.Empty;
         article.CategoryId = categoryId;
-        article.SourceName = sourceName;
-        article.SourceUrl = sourceUrl;
-        article.ImageUrl = imageUrl;
+        article.SourceName = NullIfEmpty(sourceName);
+        article.SourceUrl = NullIfEmpty(sourceUrl);
+        article.ImageUrl = NullIfEmpty(imageUrl);
         article.IsPublished = isPublished;
         article.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
         await UpdateArticleTags(id, tags);
 
-        return new JsonResult(new { success = true });
+        return new JsonResult(new { success = true, id = article.Id, slug = article.Slug });
     }
+
+    private async Task<IActionResult?> ValidateAsync(string? title, int categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return BadRequest(new { error = "Podaj tytuł artykułu." });
+        if (title.Trim().Length > 300)
+            return BadRequest(new { error = "Tytuł może mieć najwyżej 300 znaków." });
+        if (!await _context.Categories.AnyAsync(c => c.Id == categoryId))
+            return BadRequest(new { error = "Wybierz kategorię. Jeśli lista jest pusta, najpierw dodaj kategorię." });
+        return null;
+    }
+
+    // Slug jest unikalny w bazie: ten sam tytuł dostaje końcówkę -2, -3, ...
+    private async Task<string> UniqueSlugAsync(string title, int? excludeId)
+    {
+        var baseSlug = GenerateSlug(title);
+        if (string.IsNullOrEmpty(baseSlug))
+            baseSlug = "artykul";
+        if (baseSlug.Length > 180)
+            baseSlug = baseSlug[..180].Trim('-');
+
+        var slug = baseSlug;
+        for (var i = 2; await _context.Articles.AnyAsync(a => a.Slug == slug && a.Id != excludeId); i++)
+        {
+            slug = $"{baseSlug}-{i}";
+        }
+
+        return slug;
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
@@ -154,12 +197,13 @@ public class IndexModel : PageModel
         // Remove existing tags
         var existingTags = await _context.ArticleTags.Where(at => at.ArticleId == articleId).ToListAsync();
         _context.ArticleTags.RemoveRange(existingTags);
+        // Zapis od razu: ponowne dodanie tego samego tagu w tym samym kontekście kolidowałoby z usuwanym wpisem.
+        await _context.SaveChangesAsync();
 
         if (string.IsNullOrWhiteSpace(tagsString))
-        {
-            await _context.SaveChangesAsync();
             return;
-        }
+
+        var usedTagIds = new HashSet<int>();
 
         var tagNames = tagsString.Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(t => t.Trim())
@@ -169,6 +213,8 @@ public class IndexModel : PageModel
         foreach (var tagName in tagNames)
         {
             var slug = GenerateSlug(tagName);
+            if (string.IsNullOrEmpty(slug) || slug.Length > 50)
+                continue;
             var tag = await _context.Tags.FirstOrDefaultAsync(t => t.Slug == slug);
 
             if (tag == null)
@@ -178,7 +224,8 @@ public class IndexModel : PageModel
                 await _context.SaveChangesAsync();
             }
 
-            _context.ArticleTags.Add(new ArticleTag { ArticleId = articleId, TagId = tag.Id });
+            if (usedTagIds.Add(tag.Id))
+                _context.ArticleTags.Add(new ArticleTag { ArticleId = articleId, TagId = tag.Id });
         }
 
         await _context.SaveChangesAsync();
