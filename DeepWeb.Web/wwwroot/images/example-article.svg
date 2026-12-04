@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Example article">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2a4a"/>
+      <stop offset="0.55" stop-color="#6a4c7a"/>
+      <stop offset="1" stop-color="#e08a5c"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4d6"/>
+      <stop offset="0.6" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <circle cx="820" cy="360" r="170" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.8">
+    <circle cx="120" cy="80" r="2"/><circle cx="260" cy="140" r="1.5"/><circle cx="410" cy="60" r="2"/>
+    <circle cx="560" cy="120" r="1.2"/><circle cx="700" cy="50" r="1.8"/><circle cx="980" cy="90" r="1.5"/>
+    <circle cx="1100" cy="160" r="2"/><circle cx="330" cy="210" r="1.2"/><circle cx="1040" cy="40" r="1.2"/>
+  </g>
+  <path d="M0 470 L180 330 L300 420 L470 260 L640 430 L760 350 L900 450 L1060 320 L1200 420 L1200 630 L0 630 Z" fill="#2b2140" opacity="0.85"/>
+  <path d="M0 540 L150 450 L320 520 L500 410 L690 530 L860 460 L1030 540 L1200 480 L1200 630 L0 630 Z" fill="#160f24"/>
+  <text x="80" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="84" font-weight="700" fill="#ffffff">Example article</text>
+  <text x="84" y="356" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#f3e6ff" opacity="0.9">DeepWeb · przykładowa treść</text>
+</svg>

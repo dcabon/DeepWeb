@@ -75,6 +75,28 @@ public class SetupWizardTests : IClassFixture<FreshInstallFactory>
         Assert.Contains("Proste przepisy kuchni domowej", html);
         Assert.Contains($"src=\"{settings.LogoPath}\"", html);
         Assert.Contains("--accent:#2f6b3a", html);
+
+        // Świeża baza nie ma treści — po kreatorze pojawia się dokładnie jeden przykładowy artykuł.
+        var example = await _factory.WithDbAsync(db => db.Articles
+            .Include(a => a.Sections).Include(a => a.ArticleTags)
+            .SingleAsync());
+        Assert.Equal("Example article", example.Title);
+        Assert.True(example.IsPublished && example.IsActive && example.IsFeaturedInGrid);
+        Assert.NotNull(example.ImageUrl);
+        Assert.Equal(4, example.Sections.Count);
+        Assert.Equal(3, example.ArticleTags.Count);
+        Assert.Contains("Example article", html);
+
+        var articleHtml = await anonymous.GetStringAsync("/artykul/example-article");
+        Assert.Contains("Spis treści", articleHtml);
+        Assert.Contains("<table>", articleHtml);
+        Assert.Contains("/images/example-article.svg", articleHtml);
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/images/example-article.svg")).StatusCode);
+
+        // Ponowne zakończenie kreatora nie dubluje przykładowej treści.
+        token = await DeepWebFactory.GetAntiforgeryTokenAsync(admin, "/setup/4");
+        await admin.PostAsync("/setup/4?handler=Finish", SecurityTests.Form(token));
+        Assert.Equal(1, await _factory.WithDbAsync(db => db.Articles.CountAsync()));
     }
 
     [Fact]

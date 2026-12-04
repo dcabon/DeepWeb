@@ -113,6 +113,8 @@ public class IndexModel(AppDbContext context, SiteAssetStorage assets, ISiteSett
         {
             settings.IsSetupCompleted = true;
             settings.SetupCompletedAt = DateTime.UtcNow;
+            await SaveAsync();
+            DataSeeder.SeedExampleContent(context);
         }
 
         await SaveAsync();
