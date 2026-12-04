@@ -1,0 +1,20 @@
+@model DeepWeb.Core.Entities.Theme
+@using DeepWeb.Web.Modules.Themes
+@{
+    var light = ThemeVariables.Parse(Model.LightVariablesJson);
+    var dark = ThemeVariables.Parse(Model.DarkVariablesJson);
+    string Pick(Dictionary<string, string> set, string name, bool isDark)
+    {
+        var fallback = ThemeVariables.Editable.First(v => v.Name == name);
+        var value = set.GetValueOrDefault(name) ?? (isDark ? fallback.DarkDefault : fallback.LightDefault);
+        // Do atrybutu style trafiają tylko kolory hex — reszta (np. gradienty) dostaje wartość domyślną.
+        return ThemeVariables.IsHexColor(value) ? value : (isDark ? fallback.DarkDefault : fallback.LightDefault);
+    }
+}
+<span class="theme-swatches" title="Akcent · tło · tekst · tryb ciemny">
+    <i style="background:@Pick(light, "--accent", false)"></i>
+    <i style="background:@Pick(light, "--bg-primary", false)"></i>
+    <i style="background:@Pick(light, "--text-primary", false)"></i>
+    <i style="background:@Pick(dark, "--bg-primary", true)"></i>
+    <i style="background:@Pick(dark, "--accent", true)"></i>
+</span>

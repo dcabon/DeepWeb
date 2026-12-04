@@ -1,0 +1,173 @@
+@page "/setup/{step:int?}"
+@model DeepWeb.Web.Pages.Setup.IndexModel
+@using DeepWeb.Web.Modules.Themes
+@{
+    ViewData["Title"] = "Konfiguracja serwisu";
+    var step = Model.CurrentStep;
+}
+
+<div class="admin-container setup-wizard">
+    <div class="setup-header">
+        <p class="setup-kicker">DeepWeb · kreator konfiguracji</p>
+        <h1>@(Model.Settings.IsSetupCompleted ? "Zmień konfigurację serwisu" : "Skonfiguruj swój serwis")</h1>
+    </div>
+
+    <ol class="setup-steps">
+        @for (var i = 1; i <= DeepWeb.Web.Pages.Setup.IndexModel.LastStep; i++)
+        {
+            var css = i == step ? "active" : i < step ? "done" : null;
+            <li class="@css"><a href="/setup/@i"><span>@i</span>@DeepWeb.Web.Pages.Setup.IndexModel.StepNames[i - 1]</a></li>
+        }
+    </ol>
+
+    <div asp-validation-summary="All" class="setup-errors"></div>
+
+    @if (step == 1)
+    {
+        <form method="post" asp-page-handler="Name" class="admin-form setup-card">
+            <h2>Jak nazywa się serwis?</h2>
+            <p class="text-muted">Nazwa pojawia się w nagłówku, tytułach stron, stopce i kanale RSS.</p>
+            <div class="form-group">
+                <label asp-for="Name.SiteTitle">Nazwa serwisu</label>
+                <input asp-for="Name.SiteTitle" placeholder="np. Tech Notatki" autofocus />
+            </div>
+            <div class="form-group">
+                <label asp-for="Name.HomePageH1">Nagłówek strony głównej (opcjonalnie)</label>
+                <input asp-for="Name.HomePageH1" placeholder="domyślnie taki sam jak nazwa" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Name.HomePageSubtitle">Podtytuł / hasło serwisu</label>
+                <input asp-for="Name.HomePageSubtitle" placeholder="np. Praktyczne poradniki o programowaniu" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Dalej →</button>
+            </div>
+        </form>
+    }
+    else if (step == 2)
+    {
+        <form method="post" asp-page-handler="Appearance" enctype="multipart/form-data" class="admin-form setup-card">
+            <h2>Wygląd</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="logoFile">Logo (.png, .jpg, .webp, max 1 MB)</label>
+                    <input type="file" id="logoFile" name="logoFile" accept=".png,.jpg,.jpeg,.webp" />
+                    @if (!string.IsNullOrEmpty(Model.Settings.LogoPath))
+                    {
+                        <img src="@Model.Settings.LogoPath" alt="Aktualne logo" class="setup-logo-preview" />
+                    }
+                    else
+                    {
+                        <small class="text-muted">Bez logo w nagłówku wyświetli się nazwa serwisu.</small>
+                    }
+                </div>
+                <div class="form-group">
+                    <label for="faviconFile">Favicon (.ico, .png, .jpg, .webp)</label>
+                    <input type="file" id="faviconFile" name="faviconFile" accept=".ico,.png,.jpg,.jpeg,.webp" />
+                    @if (!string.IsNullOrEmpty(Model.Settings.FaviconPath))
+                    {
+                        <img src="@Model.Settings.FaviconPath" alt="Aktualny favicon" class="setup-favicon-preview" />
+                    }
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Motyw kolorystyczny</label>
+                <div class="theme-picker">
+                    <label class="theme-option">
+                        <input type="radio" name="themeKey" value="" @(Model.SelectedThemeKey == null ? "checked" : null) />
+                        <span class="theme-option-body">
+                            <span class="theme-swatches"><i style="background:#8b2c2a"></i><i style="background:#ffffff"></i><i style="background:#1e1e1e"></i></span>
+                            <strong>Bazowy</strong>
+                            <small>Style z site.css</small>
+                        </span>
+                    </label>
+                    @foreach (var theme in Model.Themes)
+                    {
+                        <label class="theme-option">
+                            <input type="radio" name="themeKey" value="@theme.Key" @(theme.Key == Model.SelectedThemeKey ? "checked" : null) />
+                            <span class="theme-option-body">
+                                <partial name="_ThemeSwatches" model="theme" />
+                                <strong>@theme.Name</strong>
+                                <small>@theme.Description</small>
+                            </span>
+                        </label>
+                    }
+                </div>
+                <small class="text-muted">Własne motywy stworzysz lub zainstalujesz z paczki .zip w Panelu → Motywy.</small>
+            </div>
+
+            <div class="form-actions">
+                <a href="/setup/1" class="btn btn-secondary">← Wstecz</a>
+                <button type="submit" class="btn btn-primary">Dalej →</button>
+            </div>
+        </form>
+    }
+    else if (step == 3)
+    {
+        <form method="post" asp-page-handler="Seo" class="admin-form setup-card">
+            <h2>SEO</h2>
+            <p class="text-muted">Domyślne meta dane — artykuły nadpisują je własnym tytułem, opisem i tagami.</p>
+            <div class="form-group">
+                <label asp-for="Seo.SeoDescription">Opis serwisu dla wyszukiwarek (20–320 znaków)</label>
+                <textarea asp-for="Seo.SeoDescription" rows="3" maxlength="320" id="seoDescription"></textarea>
+                <small class="text-muted"><span id="seoDescriptionCount">0</span>/320 — optymalnie 120–160 znaków.</small>
+            </div>
+            <div class="form-group">
+                <label asp-for="Seo.SeoKeywords">Słowa kluczowe (po przecinku)</label>
+                <input asp-for="Seo.SeoKeywords" placeholder="np. programowanie, poradniki, .NET" />
+            </div>
+
+            <div class="seo-preview">
+                <span class="seo-preview-url">@(Request.Host)</span>
+                <span class="seo-preview-title">@Model.Settings.SiteTitle</span>
+                <span class="seo-preview-desc" id="seoPreviewDesc">@Model.Seo.SeoDescription</span>
+            </div>
+
+            <div class="form-actions">
+                <a href="/setup/2" class="btn btn-secondary">← Wstecz</a>
+                <button type="submit" class="btn btn-primary">Dalej →</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        var activeTheme = Model.Themes.FirstOrDefault(t => t.Key == Model.Settings.ActiveThemeKey);
+        <form method="post" asp-page-handler="Finish" class="admin-form setup-card">
+            <h2>Podsumowanie</h2>
+            <dl class="setup-summary">
+                <dt>Nazwa</dt><dd>@Model.Settings.SiteTitle <a href="/setup/1">zmień</a></dd>
+                <dt>Nagłówek</dt><dd>@Model.Settings.HomePageH1 — @Model.Settings.HomePageSubtitle</dd>
+                <dt>Logo</dt>
+                <dd>
+                    @if (string.IsNullOrEmpty(Model.Settings.LogoPath)) { <span>brak (nazwa tekstem)</span> }
+                    else { <img src="@Model.Settings.LogoPath" alt="Logo" class="setup-logo-preview" /> }
+                    <a href="/setup/2">zmień</a>
+                </dd>
+                <dt>Motyw</dt><dd>@(activeTheme?.Name ?? "Bazowy") <a href="/setup/2">zmień</a></dd>
+                <dt>Opis SEO</dt><dd>@Model.Settings.SeoDescription <a href="/setup/3">zmień</a></dd>
+                <dt>Słowa kluczowe</dt><dd>@Model.Settings.SeoKeywords</dd>
+            </dl>
+            <div class="form-actions">
+                <a href="/setup/3" class="btn btn-secondary">← Wstecz</a>
+                <button type="submit" class="btn btn-primary">
+                    @(Model.Settings.IsSetupCompleted ? "Zapisz i wróć na stronę" : "Zakończ i uruchom serwis")
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const desc = document.getElementById('seoDescription');
+    if (!desc) return;
+    const count = document.getElementById('seoDescriptionCount');
+    const preview = document.getElementById('seoPreviewDesc');
+    const update = () => { count.textContent = desc.value.length; preview.textContent = desc.value; };
+    desc.addEventListener('input', update);
+    update();
+})();
+</script>
+}

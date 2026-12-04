@@ -37,3 +37,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Runtime uploads and installed theme packages (per-site data)
+DeepWeb.Web/wwwroot/uploads/
+DeepWeb.Web/wwwroot/themes/

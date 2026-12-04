@@ -1,0 +1,25 @@
+{
+  "format": "deepweb-theme",
+  "formatVersion": 1,
+  "key": "midnight",
+  "name": "Północ",
+  "version": "1.0.0",
+  "author": "DeepWeb",
+  "description": "Granatowe tła, złoty akcent, szeryfowe nagłówki.",
+  "variables": {
+    "light": {
+      "--accent": "#b7791f",
+      "--accent-hover": "#975a16",
+      "--bg-secondary": "#f3f4f8",
+      "--border-dark": "#1a2238",
+      "--font-display": "Georgia, 'Times New Roman', serif"
+    },
+    "dark": {
+      "--accent": "#ecc94b",
+      "--accent-hover": "#f6e05e",
+      "--bg-primary": "#0b1020",
+      "--bg-secondary": "#121a30",
+      "--border-color": "#253154"
+    }
+  }
+}

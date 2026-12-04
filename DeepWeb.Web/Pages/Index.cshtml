@@ -1,0 +1,305 @@
+@page
+@using DeepWeb.Core.Entities
+@model DeepWeb.Web.Pages.IndexModel
+<div class="masthead">
+    <div class="masthead-content">
+        <h1 class="masthead-title">@Model.HomePageH1</h1>
+        <p class="masthead-tagline">@Model.HomePageSubtitle</p>
+        <div class="masthead-date">@DateTime.Now.ToString("dddd, d MMMM yyyy")</div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quizCard = document.querySelector('.sidebar-quiz-card');
+    if (quizCard) {
+        quizCard.addEventListener('click', function(e) {
+            if (window.innerWidth <= 900 && !this.classList.contains('mobile-expanded')) {
+                e.preventDefault();
+                this.classList.add('mobile-expanded');
+            }
+        });
+    }
+});
+</script>
+}
+
+@if (Model.FeaturedArticle != null)
+{
+    var featured = Model.FeaturedArticle;
+    <a href="/artykul/@featured.Slug" class="featured-hero">
+        <div class="featured-hero-image">
+            @if (!string.IsNullOrEmpty(featured.ImageUrl))
+            {
+                <img src="@featured.ImageUrl" alt="@featured.Title" />
+            }
+            <div class="featured-hero-overlay"></div>
+        </div>
+        <div class="featured-hero-container">
+            <div class="featured-hero-content">
+                <span class="article-category">@featured.Category.Name</span>
+                <h2 class="featured-hero-title">@featured.Title</h2>
+                <p class="featured-hero-summary">@featured.Summary</p>
+                <div class="article-meta">
+                    <time>@featured.PublishedAt.ToString("d MMMM yyyy")</time>
+                    @if (!string.IsNullOrEmpty(featured.SourceName))
+                    {
+                        <span class="meta-separator">·</span>
+                        <span>@featured.SourceName</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </a>
+}
+
+<div class="homepage-content with-sidebar">
+        <aside class="homepage-sidebar">
+            @await Component.InvokeAsync("ApiBlocks", new { placement = ApiBlockPlacement.HomeSidebar })
+
+            @if (Model.FeaturedQuiz != null)
+            {
+            <div class="sidebar-sticky">
+            <a href="/quiz/@Model.FeaturedQuiz.Slug" class="sidebar-quiz-card">
+                <div class="sidebar-quiz-image">
+                    <img src="@(Model.FeaturedQuiz.ImageUrl ?? "/images/placeholder.svg")" alt="@Model.FeaturedQuiz.Title" />
+                    <div class="sidebar-quiz-overlay"></div>
+                </div>
+                <div class="sidebar-quiz-content">
+                    <span class="sidebar-label">Quiz dnia</span>
+                    <h3>@Model.FeaturedQuiz.Title</h3>
+                    @if (!string.IsNullOrEmpty(Model.FeaturedQuiz.Description))
+                    {
+                        <p>@Model.FeaturedQuiz.Description</p>
+                    }
+                    <div class="sidebar-quiz-meta">
+                        <span class="sidebar-quiz-badge">@Model.FeaturedQuiz.Questions.Count pytań</span>
+                        <span class="sidebar-quiz-cta">Rozwiąż quiz →</span>
+                    </div>
+                </div>
+            </a>
+            </div>
+            }
+        </aside>
+
+    <div class="homepage-main">
+        @await Component.InvokeAsync("ApiBlocks", new { placement = ApiBlockPlacement.HomeTop })
+
+        @if (Model.LatestArticles.Any() || Model.FeaturedInGridArticle != null)
+        {
+            <section class="articles-section">
+                <div class="section-header">
+                    <h2>Najnowsze</h2>
+                    <div class="section-line"></div>
+                </div>
+                
+                @{
+                    var featuredGrid = Model.FeaturedInGridArticle;
+                    var latestArticles = Model.LatestArticles.ToList();
+                    
+                    // Jeśli jest wyróżniony - pierwszy wiersz specjalny
+                    if (featuredGrid != null)
+                    {
+                        var sideArticle = latestArticles.FirstOrDefault();
+                        <div class="articles-grid-featured">
+                            <a href="/artykul/@featuredGrid.Slug" class="article-featured-grid">
+                                <img src="@(featuredGrid.ImageUrl ?? "/images/placeholder.svg")" alt="@featuredGrid.Title" />
+                                <div class="article-featured-grid-overlay"></div>
+                                <div class="article-featured-grid-content">
+                                    <span class="featured-badge">WYRÓŻNIONE</span>
+                                    <span class="article-category">@featuredGrid.Category.Name</span>
+                                    <h3>@featuredGrid.Title</h3>
+                                    <p>@featuredGrid.Summary</p>
+                                    <div class="article-meta">
+                                        <time>@featuredGrid.PublishedAt.ToString("d MMMM yyyy")</time>
+                                    </div>
+                                </div>
+                            </a>
+                            @if (sideArticle != null)
+                            {
+                                <a href="/artykul/@sideArticle.Slug" class="article-side-card">
+                                    <div class="article-side-image">
+                                        <img src="@(sideArticle.ImageUrl ?? "/images/placeholder.svg")" alt="@sideArticle.Title" />
+                                    </div>
+                                    <div class="article-side-content">
+                                        <span class="article-category">@sideArticle.Category.Name</span>
+                                        <h3>@sideArticle.Title</h3>
+                                        <p>@sideArticle.Summary</p>
+                                        <div class="article-meta">
+                                            <time>@sideArticle.PublishedAt.ToString("d MMMM yyyy")</time>
+                                        </div>
+                                    </div>
+                                </a>
+                                latestArticles = latestArticles.Skip(1).ToList();
+                            }
+                        </div>
+                    }
+                    
+                    // Reszta artykułów - standardowy grid 3 kolumny
+                    if (latestArticles.Any())
+                    {
+                        <div class="articles-grid">
+                            @foreach (var article in latestArticles)
+                            {
+                                <article class="article-card">
+                                    <a href="/artykul/@article.Slug" class="article-link">
+                                        @if (!string.IsNullOrEmpty(article.ImageUrl))
+                                        {
+                                            <div class="article-image-wrapper">
+                                                <img src="@article.ImageUrl" alt="@article.Title" class="article-image" />
+                                            </div>
+                                        }
+                                        <div class="article-content">
+                                            <span class="article-category">@article.Category.Name</span>
+                                            <h3 class="article-title">@article.Title</h3>
+                                            <p class="article-summary">@article.Summary</p>
+                                            <div class="article-meta">
+                                                <time>@article.PublishedAt.ToString("d MMMM yyyy")</time>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </article>
+                            }
+                        </div>
+                    }
+                }
+            </section>
+        }
+
+        @foreach (var categoryData in Model.CategoriesWithArticles)
+        {
+            <section class="articles-section category-section">
+                <div class="section-header">
+                    <h2>@categoryData.Category.Name</h2>
+                    <div class="section-line"></div>
+                    <a href="/kategoria/@categoryData.Category.Slug" class="section-more">
+                        Więcej <span>→</span>
+                    </a>
+                </div>
+                
+                @{
+                    var catArticles = categoryData.Articles;
+                    var catIndex = 0;
+                    while (catIndex < catArticles.Count)
+                    {
+                        var remaining = catArticles.Count - catIndex;
+                        
+                        if (remaining == 1)
+                        {
+                            var article = catArticles[catIndex];
+                            <a href="/artykul/@article.Slug" class="article-solo">
+                                <img src="@(article.ImageUrl ?? "/images/placeholder.svg")" alt="@article.Title" />
+                                <div class="article-solo-overlay"></div>
+                                <div class="article-solo-content">
+                                    <span class="article-category">@article.Category.Name</span>
+                                    <h3>@article.Title</h3>
+                                    <p>@article.Summary</p>
+                                    <div class="article-meta">
+                                        <time>@article.PublishedAt.ToString("d MMMM yyyy")</time>
+                                    </div>
+                                </div>
+                            </a>
+                            catIndex += 1;
+                        }
+                        else if (remaining == 2)
+                        {
+                            var first = catArticles[catIndex];
+                            var second = catArticles[catIndex + 1];
+                            <div class="article-duo">
+                                <a href="/artykul/@first.Slug" class="article-duo-large">
+                                    <div class="article-duo-large-image">
+                                        <img src="@(first.ImageUrl ?? "/images/placeholder.svg")" alt="@first.Title" />
+                                    </div>
+                                    <div class="article-duo-large-content">
+                                        <span class="article-category">@first.Category.Name</span>
+                                        <h3>@first.Title</h3>
+                                        <p>@first.Summary</p>
+                                        <div class="article-meta">
+                                            <time>@first.PublishedAt.ToString("d MMMM yyyy")</time>
+                                        </div>
+                                    </div>
+                                </a>
+                                <a href="/artykul/@second.Slug" class="article-duo-small">
+                                    <img src="@(second.ImageUrl ?? "/images/placeholder.svg")" alt="@second.Title" />
+                                    <div class="article-duo-small-overlay"></div>
+                                    <div class="article-duo-small-content">
+                                        <span class="article-category">@second.Category.Name</span>
+                                        <h3>@second.Title</h3>
+                                        <div class="article-meta">
+                                            <time>@second.PublishedAt.ToString("d MMMM yyyy")</time>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            catIndex += 2;
+                        }
+                        else
+                        {
+                            var a1 = catArticles[catIndex];
+                            var a2 = catArticles[catIndex + 1];
+                            var a3 = catArticles[catIndex + 2];
+                            <div class="articles-grid">
+                                <article class="article-card">
+                                    <a href="/artykul/@a1.Slug" class="article-link">
+                                        @if (!string.IsNullOrEmpty(a1.ImageUrl))
+                                        {
+                                            <div class="article-image-wrapper">
+                                                <img src="@a1.ImageUrl" alt="@a1.Title" class="article-image" />
+                                            </div>
+                                        }
+                                        <div class="article-content">
+                                            <span class="article-category">@a1.Category.Name</span>
+                                            <h3 class="article-title">@a1.Title</h3>
+                                            <p class="article-summary">@a1.Summary</p>
+                                            <div class="article-meta">
+                                                <time>@a1.PublishedAt.ToString("d MMMM yyyy")</time>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </article>
+                                <article class="article-card">
+                                    <a href="/artykul/@a2.Slug" class="article-link">
+                                        @if (!string.IsNullOrEmpty(a2.ImageUrl))
+                                        {
+                                            <div class="article-image-wrapper">
+                                                <img src="@a2.ImageUrl" alt="@a2.Title" class="article-image" />
+                                            </div>
+                                        }
+                                        <div class="article-content">
+                                            <span class="article-category">@a2.Category.Name</span>
+                                            <h3 class="article-title">@a2.Title</h3>
+                                            <p class="article-summary">@a2.Summary</p>
+                                            <div class="article-meta">
+                                                <time>@a2.PublishedAt.ToString("d MMMM yyyy")</time>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </article>
+                                <article class="article-card">
+                                    <a href="/artykul/@a3.Slug" class="article-link">
+                                        @if (!string.IsNullOrEmpty(a3.ImageUrl))
+                                        {
+                                            <div class="article-image-wrapper">
+                                                <img src="@a3.ImageUrl" alt="@a3.Title" class="article-image" />
+                                            </div>
+                                        }
+                                        <div class="article-content">
+                                            <span class="article-category">@a3.Category.Name</span>
+                                            <h3 class="article-title">@a3.Title</h3>
+                                            <p class="article-summary">@a3.Summary</p>
+                                            <div class="article-meta">
+                                                <time>@a3.PublishedAt.ToString("d MMMM yyyy")</time>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </article>
+                            </div>
+                            catIndex += 3;
+                        }
+                    }
+                }
+            </section>
+        }
+    </div>
+</div>

@@ -1,0 +1,70 @@
+@page "/admin"
+@model DeepWeb.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Panel administracyjny";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Panel administracyjny</h1>
+        <form method="post" asp-page="/Admin/Logout">
+            <button type="submit" class="btn btn-secondary">Wyloguj</button>
+        </form>
+    </div>
+
+    <div class="admin-menu">
+        <a href="/admin/articles" class="admin-card">
+            <div class="admin-card-icon">📝</div>
+            <h2>Artykuły</h2>
+            <p>Dodawaj, edytuj i zarządzaj artykułami</p>
+        </a>
+
+        <a href="/admin/categories" class="admin-card">
+            <div class="admin-card-icon">📂</div>
+            <h2>Kategorie</h2>
+            <p>Zarządzaj kategoriami artykułów</p>
+        </a>
+
+        <a href="/admin/tags" class="admin-card">
+            <div class="admin-card-icon">🏷️</div>
+            <h2>Tagi</h2>
+            <p>Zarządzaj tagami</p>
+        </a>
+
+        <a href="/admin/quizzes" class="admin-card">
+            <div class="admin-card-icon">❓</div>
+            <h2>Quizy</h2>
+            <p>Twórz i zarządzaj quizami</p>
+        </a>
+
+        <a href="/admin/settings" class="admin-card">
+            <div class="admin-card-icon">⚙️</div>
+            <h2>Ustawienia serwisu</h2>
+            <p>Nazwa, logo, favicon, nagłówek i meta SEO</p>
+        </a>
+
+        <a href="/admin/themes" class="admin-card">
+            <div class="admin-card-icon">🎨</div>
+            <h2>Motywy</h2>
+            <p>Kreator kolorów, instalacja i eksport paczek .zip</p>
+        </a>
+
+        <a href="/admin/blocks" class="admin-card">
+            <div class="admin-card-icon">🧩</div>
+            <h2>Bloki API</h2>
+            <p>Dane z zewnętrznych API na stronie</p>
+        </a>
+
+        <a href="/admin/audit" class="admin-card">
+            <div class="admin-card-icon">🧾</div>
+            <h2>Historia zmian</h2>
+            <p>Kto, co i kiedy zmienił w bazie danych</p>
+        </a>
+
+        <a href="/" target="_blank" class="admin-card">
+            <div class="admin-card-icon">🌐</div>
+            <h2>Zobacz stronę</h2>
+            <p>Otwórz stronę w nowej karcie</p>
+        </a>
+    </div>
+</div>

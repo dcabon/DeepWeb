@@ -1,0 +1,8 @@
+/* Dodatkowe reguły motywu — ładowane po site.css i zmiennych motywu. */
+.navbar {
+    border-bottom: 3px solid var(--accent);
+}
+
+.masthead-title {
+    letter-spacing: -0.02em;
+}

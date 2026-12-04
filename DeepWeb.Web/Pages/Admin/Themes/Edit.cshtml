@@ -1,0 +1,165 @@
+@page "/admin/themes/edit/{id:int?}"
+@model DeepWeb.Web.Pages.Admin.Themes.EditModel
+@using DeepWeb.Web.Modules.Themes
+@{
+    ViewData["Title"] = Model.ThemeId == null ? "Nowy motyw" : "Edycja motywu";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>@ViewData["Title"]</h1>
+        <div style="display: flex; gap: 0.5rem;">
+            @if (Model.ThemeId != null)
+            {
+                <a href="/admin/themes?handler=Export&id=@Model.ThemeId" class="btn btn-secondary">Eksport .zip</a>
+            }
+            <a href="/admin/themes" class="btn btn-secondary">← Motywy</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="admin-alert admin-alert-success">@Model.StatusMessage</div>
+    }
+    <div asp-validation-summary="All" class="setup-errors"></div>
+    @if (Model.IsPackage)
+    {
+        <div class="admin-alert">
+            Motyw z paczki — zmiany kolorów zostaną nadpisane przy aktualizacji paczką o tym samym kluczu.
+            Arkusz <code>theme.css</code> i zasoby paczki zostają bez zmian.
+        </div>
+    }
+
+    <form method="post" class="theme-editor">
+        <div class="admin-form theme-editor-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Input.Name">Nazwa</label>
+                    <input asp-for="Input.Name" />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Input.Key">Klucz paczki</label>
+                    <input asp-for="Input.Key" readonly="@(Model.ThemeId != null)" pattern="[a-z0-9][a-z0-9\-]{1,59}" />
+                    <small class="text-muted">Unikalny identyfikator w sklepie i nazwa katalogu: a-z, 0-9, myślnik.</small>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Input.Version">Wersja</label>
+                    <input asp-for="Input.Version" />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Input.Author">Autor</label>
+                    <input asp-for="Input.Author" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Description">Opis</label>
+                <textarea asp-for="Input.Description" rows="2"></textarea>
+            </div>
+
+            <table class="admin-table theme-color-table">
+                <thead>
+                <tr><th>Zmienna</th><th>Tryb jasny</th><th>Tryb ciemny</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var variable in ThemeVariables.Editable)
+                {
+                    var light = Model.Light.GetValueOrDefault(variable.Name);
+                    var dark = Model.Dark.GetValueOrDefault(variable.Name);
+                    <tr>
+                        <td><strong>@variable.Label</strong><br /><code>@variable.Name</code></td>
+                        <td>
+                            <div class="color-field" data-mode="light" data-var="@variable.Name" data-default="@variable.LightDefault">
+                                <input type="color" value="@(ThemeVariables.IsHexColor(light) ? light : variable.LightDefault)" aria-label="@variable.Label — jasny" />
+                                <input type="text" name="Light[@variable.Name]" value="@light" placeholder="@variable.LightDefault" />
+                            </div>
+                        </td>
+                        <td>
+                            <div class="color-field" data-mode="dark" data-var="@variable.Name" data-default="@variable.DarkDefault">
+                                <input type="color" value="@(ThemeVariables.IsHexColor(dark) ? dark : variable.DarkDefault)" aria-label="@variable.Label — ciemny" />
+                                <input type="text" name="Dark[@variable.Name]" value="@dark" placeholder="@variable.DarkDefault" />
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <small class="text-muted">Puste pole = kolor bazowy z site.css. Pole tekstowe przyjmuje też dowolną wartość CSS (np. rgb(), hsl()).</small>
+
+            <details class="theme-extra">
+                <summary>Zaawansowane: dodatkowe zmienne CSS</summary>
+                <p class="text-muted">Po jednej w linii, np. <code>--font-body: 'Georgia', serif</code>.</p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label asp-for="ExtraLight">Tryb jasny</label>
+                        <textarea asp-for="ExtraLight" rows="4" spellcheck="false"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="ExtraDark">Tryb ciemny</label>
+                        <textarea asp-for="ExtraDark" rows="4" spellcheck="false"></textarea>
+                    </div>
+                </div>
+            </details>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Zapisz motyw</button>
+                <a href="/admin/themes" class="btn btn-secondary">Anuluj</a>
+            </div>
+        </div>
+
+        <aside class="theme-preview-panel">
+            <div class="theme-preview-toggle">
+                <button type="button" data-preview-mode="light" class="active">Jasny</button>
+                <button type="button" data-preview-mode="dark">Ciemny</button>
+            </div>
+            <div class="theme-preview" id="themePreview">
+                <div class="tp-nav"><strong>Nazwa serwisu</strong><span>Start · Kategorie · Szukaj</span></div>
+                <div class="tp-body">
+                    <span class="tp-category">KATEGORIA</span>
+                    <h3>Nagłówek artykułu</h3>
+                    <p>Treść artykułu w kolorze tekstu podstawowego. <a href="#" onclick="return false">Link w treści</a>.</p>
+                    <p class="tp-muted">12 marca 2026 · Źródło</p>
+                    <div class="tp-card">Karta na tle dodatkowym</div>
+                    <button type="button" class="tp-button">Przycisk</button>
+                </div>
+            </div>
+        </aside>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const preview = document.getElementById('themePreview');
+    let mode = 'light';
+
+    function apply() {
+        document.querySelectorAll('.color-field[data-mode="' + mode + '"]').forEach(function (field) {
+            const text = field.querySelector('input[type=text]');
+            preview.style.setProperty(field.dataset.var, text.value.trim() || field.dataset.default);
+        });
+    }
+
+    document.querySelectorAll('.color-field').forEach(function (field) {
+        const picker = field.querySelector('input[type=color]');
+        const text = field.querySelector('input[type=text]');
+        picker.addEventListener('input', function () { text.value = picker.value; apply(); });
+        text.addEventListener('input', function () {
+            if (/^#[0-9a-fA-F]{6}$/.test(text.value.trim())) picker.value = text.value.trim();
+            apply();
+        });
+    });
+
+    document.querySelectorAll('[data-preview-mode]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            mode = button.dataset.previewMode;
+            document.querySelectorAll('[data-preview-mode]').forEach(b => b.classList.toggle('active', b === button));
+            apply();
+        });
+    });
+
+    apply();
+})();
+</script>
+}

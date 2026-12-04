@@ -1,0 +1,111 @@
+@page "/admin/themes"
+@model DeepWeb.Web.Pages.Admin.Themes.IndexModel
+@using DeepWeb.Core.Entities
+@{
+    ViewData["Title"] = "Motywy";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Motywy</h1>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="/admin/themes/edit" class="btn btn-primary">+ Nowy motyw</a>
+            <a href="/admin" class="btn btn-secondary">← Powrót</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="admin-alert admin-alert-success">@Model.StatusMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="admin-alert admin-alert-error">@Model.ErrorMessage</div>
+    }
+
+    <form method="post" asp-page-handler="Install" enctype="multipart/form-data" class="admin-form theme-install">
+        <div class="form-group">
+            <label for="package">Zainstaluj paczkę motywu (.zip, max 10 MB)</label>
+            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                <input type="file" id="package" name="package" accept=".zip" required style="flex: 1; min-width: 220px;" />
+                <button type="submit" class="btn btn-primary">Instaluj</button>
+            </div>
+            <small class="text-muted">
+                Paczka: <code>theme.json</code> (wymagany), opcjonalnie <code>theme.css</code>, <code>preview.png</code>, <code>assets/</code>.
+                Paczka z tym samym <code>key</code> aktualizuje zainstalowany motyw.
+            </small>
+        </div>
+    </form>
+
+    <div class="theme-grid">
+        <div class="theme-card @(Model.ActiveThemeKey == null ? "active" : null)">
+            <div class="theme-card-preview"><span class="theme-swatches"><i style="background:#8b2c2a"></i><i style="background:#ffffff"></i><i style="background:#1e1e1e"></i><i style="background:#050608"></i><i style="background:#b03a36"></i></span></div>
+            <div class="theme-card-body">
+                <h3>Bazowy</h3>
+                <p class="text-muted">Style z site.css, bez nadpisań.</p>
+            </div>
+            <div class="theme-card-actions">
+                @if (Model.ActiveThemeKey == null)
+                {
+                    <span class="theme-badge">Aktywny</span>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Activate"><button class="btn btn-primary btn-sm">Aktywuj</button></form>
+                }
+            </div>
+        </div>
+
+        @foreach (var theme in Model.Themes)
+        {
+            var isActive = theme.Key == Model.ActiveThemeKey;
+            <div class="theme-card @(isActive ? "active" : null)">
+                <div class="theme-card-preview">
+                    @if (!string.IsNullOrEmpty(theme.PreviewPath))
+                    {
+                        <img src="@theme.PreviewPath" alt="Podgląd @theme.Name" />
+                    }
+                    <partial name="_ThemeSwatches" model="theme" />
+                </div>
+                <div class="theme-card-body">
+                    <h3>@theme.Name <small class="text-muted">v@(theme.Version)</small></h3>
+                    <p class="text-muted">
+                        @(theme.Source switch { ThemeSource.BuiltIn => "Wbudowany", ThemeSource.Package => "Z paczki", _ => "Własny" })
+                        @if (!string.IsNullOrEmpty(theme.Author)) { <span>· @theme.Author</span> }
+                        · <code>@theme.Key</code>
+                    </p>
+                    @if (!string.IsNullOrEmpty(theme.Description)) { <p>@theme.Description</p> }
+                </div>
+                <div class="theme-card-actions">
+                    @if (isActive)
+                    {
+                        <span class="theme-badge">Aktywny</span>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Activate">
+                            <input type="hidden" name="key" value="@theme.Key" />
+                            <button class="btn btn-primary btn-sm">Aktywuj</button>
+                        </form>
+                    }
+                    @if (theme.Source != ThemeSource.BuiltIn)
+                    {
+                        <a href="/admin/themes/edit/@theme.Id" class="btn btn-secondary btn-sm">Edytuj</a>
+                    }
+                    <form method="post" asp-page-handler="Duplicate">
+                        <input type="hidden" name="id" value="@theme.Id" />
+                        <button class="btn btn-secondary btn-sm">Duplikuj</button>
+                    </form>
+                    <a href="/admin/themes?handler=Export&id=@theme.Id" class="btn btn-secondary btn-sm">Eksport .zip</a>
+                    @if (theme.Source != ThemeSource.BuiltIn && !isActive)
+                    {
+                        <form method="post" asp-page-handler="Delete" data-confirm="Usunąć motyw „@theme.Name”?" onsubmit="return confirm(this.dataset.confirm);">
+                            <input type="hidden" name="id" value="@theme.Id" />
+                            <button class="btn btn-danger btn-sm">Usuń</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

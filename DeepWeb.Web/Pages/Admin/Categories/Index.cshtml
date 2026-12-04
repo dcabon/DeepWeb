@@ -1,0 +1,171 @@
+@page "/admin/categories"
+@model DeepWeb.Web.Pages.Admin.Categories.IndexModel
+@{
+ViewData["Title"] = "Kategorie";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Kategorie</h1>
+        <button class="btn btn-primary" onclick="openCreateModal()">+ Nowa kategoria</button>
+    </div>
+
+    <table class="admin-table">
+        <thead>
+        <tr>
+            <th>Nazwa</th>
+            <th>Slug</th>
+            <th>Opis</th>
+            <th>Artykuły</th>
+            <th>Akcje</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var category in Model.Categories)
+        {
+        <tr>
+            <td><strong>@category.Name</strong></td>
+            <td><code>@category.Slug</code></td>
+            <td>@(category.Description ?? "—")</td>
+            <td>@category.Articles.Count(a => a.IsActive && a.IsPublished)</td>
+            <td class="actions">
+                <button class="btn-link" onclick="openEditModal(@category.Id, '@category.Name.Replace("'", "\\'")', '@(category.Description?.Replace("'", "\\'") ?? "")')">Edytuj</button>
+                <button class="btn-link delete" onclick="openDeleteModal(@category.Id, '@category.Name.Replace("'", "\\'")')">Usuń</button>
+            </td>
+        </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal: Create/Edit -->
+<div class="modal" id="categoryModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">Nowa kategoria</h2>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <form id="categoryForm" class="admin-form" onsubmit="return saveCategory(event)">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="categoryId" name="id" />
+
+            <div class="form-group">
+                <label for="name">Nazwa</label>
+                <input type="text" id="name" name="name" required />
+            </div>
+
+            <div class="form-group">
+                <label for="description">Opis</label>
+                <textarea id="description" name="description" rows="3"></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Zapisz</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Anuluj</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Delete -->
+<div class="modal" id="deleteModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Usuń kategorię</h2>
+            <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        <div style="padding: 2rem;">
+            <p>Czy na pewno chcesz usunąć kategorię:</p>
+            <p><strong id="deleteTitle"></strong></p>
+            <div class="form-actions">
+                <button class="btn btn-danger" onclick="confirmDelete()">Usuń</button>
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Anuluj</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let currentDeleteId = null;
+
+    function openCreateModal() {
+        document.getElementById('modalTitle').textContent = 'Nowa kategoria';
+        document.getElementById('categoryForm').reset();
+        document.getElementById('categoryId').value = '';
+        document.getElementById('categoryModal').classList.add('open');
+    }
+
+    function openEditModal(id, name, description) {
+        document.getElementById('modalTitle').textContent = 'Edytuj kategorię';
+        document.getElementById('categoryId').value = id;
+        document.getElementById('name').value = name;
+        document.getElementById('description').value = description;
+        document.getElementById('categoryModal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('categoryModal').classList.remove('open');
+    }
+
+    async function saveCategory(e) {
+        e.preventDefault();
+
+        const formData = new FormData(document.getElementById('categoryForm'));
+        const id = formData.get('id');
+        const handler = id ? 'Edit' : 'Create';
+
+        const response = await fetch(`/admin/categories?handler=${handler}`, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            const error = await response.text();
+            alert(error || 'Wystąpił błąd');
+        }
+
+        return false;
+    }
+
+    function openDeleteModal(id, name) {
+        currentDeleteId = id;
+        document.getElementById('deleteTitle').textContent = name;
+        document.getElementById('deleteModal').classList.add('open');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').classList.remove('open');
+        currentDeleteId = null;
+    }
+
+    async function confirmDelete() {
+        if (!currentDeleteId) return;
+
+        const formData = new FormData();
+        formData.append('id', currentDeleteId);
+        formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+        const response = await fetch('/admin/categories?handler=Delete', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            const error = await response.text();
+            alert(error || 'Nie można usunąć kategorii');
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeModal();
+            closeDeleteModal();
+        }
+    });
+</script>
+}

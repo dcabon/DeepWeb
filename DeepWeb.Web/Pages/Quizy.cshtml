@@ -1,0 +1,43 @@
+@page
+@model DeepWeb.Web.Pages.QuizyModel
+@{
+    ViewData["Title"] = "Quizy";
+    ViewData["MetaDescription"] = "Quizy — sprawdź swoją wiedzę.";
+}
+
+<div class="page-header">
+    <h1>Quizy</h1>
+    <p>Sprawdź swoją wiedzę</p>
+</div>
+
+<div class="editorial-container">
+    @if (Model.Quizzes.Any())
+    {
+        <div class="quizzes-grid">
+            @foreach (var quiz in Model.Quizzes)
+            {
+                <a href="/quiz/@quiz.Slug" class="quiz-card">
+                    <div class="quiz-card-image">
+                        <img src="@(quiz.ImageUrl ?? "/images/placeholder.svg")" alt="@quiz.Title" />
+                        <div class="quiz-card-overlay"></div>
+                        <div class="quiz-card-badge">@quiz.Questions.Count pytań</div>
+                    </div>
+                    <div class="quiz-card-content">
+                        <h3>@quiz.Title</h3>
+                        @if (!string.IsNullOrEmpty(quiz.Description))
+                        {
+                            <p>@quiz.Description</p>
+                        }
+                        <span class="quiz-card-cta">Rozpocznij quiz →</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <p>Brak dostępnych quizów</p>
+        </div>
+    }
+</div>

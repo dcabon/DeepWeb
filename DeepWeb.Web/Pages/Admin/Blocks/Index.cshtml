@@ -1,0 +1,63 @@
+@page "/admin/blocks"
+@model DeepWeb.Web.Pages.Admin.Blocks.IndexModel
+@using DeepWeb.Web.Modules.ApiBlocks
+@{
+    ViewData["Title"] = "Bloki API";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Bloki API</h1>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="/admin/blocks/edit" class="btn btn-primary">+ Nowy blok</a>
+            <a href="/admin" class="btn btn-secondary">← Powrót</a>
+        </div>
+    </div>
+
+    <p class="text-muted">
+        Bloki pobierają dane z zewnętrznego API po stronie serwera (klucze API nie trafiają do przeglądarki)
+        i wyświetlają je w wybranym miejscu strony.
+    </p>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="admin-alert admin-alert-success">@Model.StatusMessage</div>
+    }
+
+    @if (Model.Blocks.Count == 0)
+    {
+        <p>Brak bloków. <a href="/admin/blocks/edit">Dodaj pierwszy blok</a>.</p>
+    }
+    else
+    {
+        <table class="admin-table">
+            <thead>
+            <tr><th>Nazwa</th><th>Typ</th><th>Miejsce</th><th>Kolejność</th><th>Cache</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var block in Model.Blocks)
+            {
+                <tr>
+                    <td><a href="/admin/blocks/edit/@block.Id"><strong>@block.Name</strong></a></td>
+                    <td>@Model.HandlerName(block.HandlerKey)</td>
+                    <td>@block.Placement.DisplayName()</td>
+                    <td>@block.SortOrder</td>
+                    <td>@(block.CacheSeconds) s</td>
+                    <td>@(block.IsActive ? "Aktywny" : "Wyłączony")</td>
+                    <td class="actions" style="display: flex; gap: 0.4rem;">
+                        <a href="/admin/blocks/edit/@block.Id" class="btn btn-secondary btn-sm">Edytuj</a>
+                        <form method="post" asp-page-handler="Toggle">
+                            <input type="hidden" name="id" value="@block.Id" />
+                            <button class="btn btn-secondary btn-sm">@(block.IsActive ? "Wyłącz" : "Włącz")</button>
+                        </form>
+                        <form method="post" asp-page-handler="Delete" data-confirm="Usunąć blok „@block.Name”?" onsubmit="return confirm(this.dataset.confirm);">
+                            <input type="hidden" name="id" value="@block.Id" />
+                            <button class="btn btn-danger btn-sm">Usuń</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

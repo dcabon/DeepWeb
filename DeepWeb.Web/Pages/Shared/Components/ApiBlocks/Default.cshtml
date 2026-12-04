@@ -1,0 +1,31 @@
+@model IReadOnlyList<DeepWeb.Web.Modules.ApiBlocks.RenderedApiBlock>
+@{
+    var isAdmin = User.Identity?.IsAuthenticated == true;
+}
+@foreach (var item in Model)
+{
+    var block = item.Block;
+    if (!item.Result.Success)
+    {
+        // Odwiedzający nie widzą zepsutych bloków; administrator dostaje powód.
+        if (isAdmin)
+        {
+            <section class="api-block api-block-error">
+                <strong>Blok „@block.Name” nie działa</strong>
+                <p>@item.Result.Error</p>
+                <a href="/admin/blocks/edit/@block.Id">Edytuj blok →</a>
+            </section>
+        }
+        continue;
+    }
+
+    <section class="api-block api-block-@block.Placement.ToString().ToLowerInvariant()"
+             data-api-block="@block.Id"
+             data-refresh="@(block.RefreshSeconds > 0 ? block.RefreshSeconds : null)">
+        @if (!string.IsNullOrWhiteSpace(block.Title))
+        {
+            <h3 class="api-block-title">@block.Title</h3>
+        }
+        <div class="api-block-body">@Html.Raw(item.Result.Html)</div>
+    </section>
+}

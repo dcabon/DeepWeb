@@ -1,0 +1,151 @@
+@page "/admin/blocks/edit/{id:int?}"
+@model DeepWeb.Web.Pages.Admin.Blocks.EditModel
+@using DeepWeb.Core.Entities
+@using DeepWeb.Web.Modules.ApiBlocks
+@{
+    ViewData["Title"] = Model.BlockId == null ? "Nowy blok API" : "Edycja bloku API";
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>@ViewData["Title"]</h1>
+        <a href="/admin/blocks" class="btn btn-secondary">← Bloki</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        <div class="admin-alert admin-alert-success">@Model.StatusMessage</div>
+    }
+    <div asp-validation-summary="All" class="setup-errors"></div>
+
+    <form method="post" class="admin-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="Input.Name">Nazwa (tylko w panelu)</label>
+                <input asp-for="Input.Name" placeholder="np. Kursy walut NBP" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Title">Nagłówek na stronie (opcjonalnie)</label>
+                <input asp-for="Input.Title" placeholder="np. Kursy walut" />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="Input.HandlerKey">Typ bloku</label>
+                <select asp-for="Input.HandlerKey">
+                    @foreach (var handler in Model.Handlers)
+                    {
+                        <option value="@handler.Key">@handler.DisplayName</option>
+                    }
+                </select>
+                <small class="text-muted">
+                    @foreach (var handler in Model.Handlers)
+                    {
+                        <span><strong>@handler.DisplayName:</strong> @handler.Description</span><br />
+                    }
+                </small>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.Placement">Miejsce na stronie</label>
+                <select asp-for="Input.Placement">
+                    @foreach (var placement in Enum.GetValues<ApiBlockPlacement>())
+                    {
+                        <option value="@placement">@placement.DisplayName()</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Input.EndpointUrl">Adres API (GET)</label>
+            <input asp-for="Input.EndpointUrl" type="url" placeholder="https://api.example.com/v1/data" />
+            <small class="text-muted">Żądanie wykonuje serwer. Adresy z sieci prywatnej/lokalnej są blokowane (ustawienie <code>ApiBlocks:AllowPrivateNetworks</code>).</small>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="Input.AuthHeaderName">Nagłówek uwierzytelnienia (opcjonalnie)</label>
+                <input asp-for="Input.AuthHeaderName" placeholder="np. X-Api-Key albo Authorization" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.AuthHeaderValue">Wartość (klucz API)</label>
+                <input asp-for="Input.AuthHeaderValue" type="password" autocomplete="new-password" />
+                <small class="text-muted">
+                    @(Model.HasStoredSecret ? "Klucz jest zapisany — zostaw kropki, aby go nie zmieniać; wyczyść, aby usunąć." : "Nie jest pokazywany ani zapisywany w historii zmian.")
+                </small>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Input.Template">Szablon HTML</label>
+            <textarea asp-for="Input.Template" rows="10" spellcheck="false" class="code-textarea"
+                      placeholder="<p>Temperatura: <strong>{{ current.temperature | number:1 }} °C</strong></p>"></textarea>
+            <details class="template-help">
+                <summary>Składnia szablonu</summary>
+                <ul>
+                    <li><code>{{ pole.zagniezdzone }}</code>, element tablicy: <code>{{ lista.0.nazwa }}</code> — wartości są kodowane HTML</li>
+                    <li>Filtry: <code>| number:2</code>, <code>| round</code>, <code>| date</code> lub <code>| date:HH:mm</code> (ISO albo Unix), <code>| upper</code>, <code>| lower</code>, <code>| count</code>, <code>| default:brak</code></li>
+                    <li>Pętla: <code>{{#each lista}}&lt;li&gt;{{ this.nazwa }}&lt;/li&gt;{{/each}}</code>, numer: <code>{{ @@number }}</code>, korzeń: <code>{{ @@root.pole }}</code></li>
+                    <li>Warunek: <code>{{#if pole}} … {{else}} … {{/if}}</code></li>
+                </ul>
+            </details>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label asp-for="Input.CacheSeconds">Cache po stronie serwera (s)</label>
+                <input asp-for="Input.CacheSeconds" type="number" min="0" max="86400" />
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.RefreshSeconds">Odświeżanie w przeglądarce (s, 0 = wył.)</label>
+                <input asp-for="Input.RefreshSeconds" type="number" min="0" max="3600" />
+                <small class="text-muted">Ustaw cache ≤ odświeżania, inaczej przeglądarka dostanie te same dane.</small>
+            </div>
+            <div class="form-group">
+                <label asp-for="Input.SortOrder">Kolejność</label>
+                <input asp-for="Input.SortOrder" type="number" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: normal;">
+                <input asp-for="Input.IsActive" style="width: auto;" /> Blok aktywny
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Zapisz</button>
+            <button type="submit" class="btn btn-secondary" asp-page-handler="Preview">Testuj (bez zapisu)</button>
+            <a href="/admin/blocks" class="btn btn-secondary">Anuluj</a>
+        </div>
+    </form>
+
+    @if (Model.Preview != null)
+    {
+        <div class="block-preview">
+            <h2>Podgląd</h2>
+            @if (Model.Preview.Success)
+            {
+                <section class="api-block">
+                    @if (!string.IsNullOrWhiteSpace(Model.Input.Title))
+                    {
+                        <h3 class="api-block-title">@Model.Input.Title</h3>
+                    }
+                    <div class="api-block-body">@Html.Raw(Model.Preview.Html)</div>
+                </section>
+            }
+            else
+            {
+                <div class="admin-alert admin-alert-error">@Model.Preview.Error</div>
+            }
+
+            @if (Model.PreviewJson != null)
+            {
+                <h3>Odpowiedź API</h3>
+                <p class="text-muted">Użyj nazw pól z tej odpowiedzi w szablonie.</p>
+                <pre class="json-preview">@Model.PreviewJson</pre>
+            }
+        </div>
+    }
+</div>
