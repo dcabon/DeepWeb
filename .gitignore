@@ -1,5 +1,39 @@
+# Build output
 bin/
 obj/
+[Bb]in/
+[Oo]bj/
+*bin\\*
+*obj\\*
 /packages/
+*.nupkg
+
+# Test results / coverage
+[Tt]est[Rr]esults/
+coverage*.xml
+*.coverage
+
+# IDE - JetBrains Rider
+.idea/
 riderModule.iml
 /_ReSharper.Caches/
+*.DotSettings.user
+
+# IDE - Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local SQLite database (runtime data, created by the app)
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+logs/

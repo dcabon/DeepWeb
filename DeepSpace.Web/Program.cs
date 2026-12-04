@@ -219,6 +219,63 @@ app.MapGet("/sitemap.xml", async (HttpContext context, AppDbContext dbContext) =
     return Results.Text(document.ToString(), "application/xml; charset=utf-8", Encoding.UTF8);
 });
 
+app.MapGet("/rss.xml", async (HttpContext context, AppDbContext dbContext) =>
+{
+    var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}".TrimEnd('/');
+    var atom = XNamespace.Get("http://www.w3.org/2005/Atom");
+
+    var settings = await dbContext.SiteSettings
+        .AsNoTracking()
+        .OrderBy(s => s.Id)
+        .Select(s => new { s.SiteTitle, s.SeoDescription })
+        .FirstOrDefaultAsync();
+
+    var articles = await dbContext.Articles
+        .AsNoTracking()
+        .Where(a => a.IsPublished && a.IsActive)
+        .OrderByDescending(a => a.PublishedAt)
+        .Take(30)
+        .Select(a => new { a.Title, a.Slug, a.Summary, a.PublishedAt, Category = a.Category.Name })
+        .ToListAsync();
+
+    static string ToRfc822(DateTime value) =>
+        DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString("r", System.Globalization.CultureInfo.InvariantCulture);
+
+    var channel = new XElement("channel",
+        new XElement("title", settings?.SiteTitle ?? "Deep Space"),
+        new XElement("link", $"{baseUrl}/"),
+        new XElement("description", settings?.SeoDescription ?? string.Empty),
+        new XElement("language", "pl-PL"),
+        new XElement(atom + "link",
+            new XAttribute("href", $"{baseUrl}/rss.xml"),
+            new XAttribute("rel", "self"),
+            new XAttribute("type", "application/rss+xml")));
+
+    if (articles.Count > 0)
+    {
+        channel.Add(new XElement("lastBuildDate", ToRfc822(articles[0].PublishedAt)));
+    }
+
+    foreach (var article in articles)
+    {
+        var url = $"{baseUrl}/artykul/{article.Slug}";
+        channel.Add(new XElement("item",
+            new XElement("title", article.Title),
+            new XElement("link", url),
+            new XElement("guid", new XAttribute("isPermaLink", "true"), url),
+            new XElement("pubDate", ToRfc822(article.PublishedAt)),
+            new XElement("category", article.Category),
+            new XElement("description", article.Summary)));
+    }
+
+    var document = new XDocument(new XDeclaration("1.0", "utf-8", "yes"),
+        new XElement("rss",
+            new XAttribute("version", "2.0"),
+            new XAttribute(XNamespace.Xmlns + "atom", atom),
+            channel));
+    return Results.Text(document.Declaration + Environment.NewLine + document, "application/rss+xml; charset=utf-8", Encoding.UTF8);
+});
+
 app.MapRazorPages();
 
 app.Run();
