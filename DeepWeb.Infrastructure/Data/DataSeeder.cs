@@ -18,11 +18,74 @@ public static class DataSeeder
     public const string ExampleArticleSlug = "example-article";
 
     /// <summary>
-    /// Wywoływane raz, po zakończeniu kreatora /setup: dodaje jeden przykładowy artykuł, który pokazuje
-    /// wszystkie możliwości edytora (zdjęcie, źródło, tagi, sekcje ze spisem treści, wyróżnienie, formatowanie HTML).
-    /// Nic nie robi, jeśli w bazie są już jakiekolwiek artykuły.
+    /// Wywoływane raz, po zakończeniu kreatora /setup: dodaje przykładowy artykuł (zdjęcie, źródło, tagi,
+    /// sekcje ze spisem treści, wyróżnienie, formatowanie HTML) i przykładowy quiz. Każdy z nich pomija,
+    /// jeśli w bazie są już artykuły lub quizy.
     /// </summary>
     public static void SeedExampleContent(AppDbContext context)
+    {
+        SeedExampleArticle(context);
+        SeedExampleQuiz(context);
+    }
+
+    public const string ExampleQuizSlug = "example-quiz";
+
+    // Quiz pokazuje: opis, zdjęcie, wyróżnienie na stronie głównej, pytania z obrazem i bez, 2–4 odpowiedzi.
+    private static void SeedExampleQuiz(AppDbContext context)
+    {
+        if (context.Quizzes.Any())
+        {
+            return;
+        }
+
+        var questions = new (string Text, string? ImageUrl, string[] Answers, int Correct)[]
+        {
+            ("Ile planet liczy Układ Słoneczny?", "/images/example-article.svg", ["7", "8", "9", "10"], 1),
+            ("Która planeta jest największa?", null, ["Ziemia", "Saturn", "Jowisz", "Neptun"], 2),
+            ("Słońce jest gwiazdą.", null, ["Prawda", "Fałsz"], 0),
+            ("Ile mniej więcej trwa podróż światła ze Słońca do Ziemi?", null, ["8 sekund", "8 minut", "8 godzin"], 1),
+            ("Jak nazywa się naturalny satelita Ziemi?", null, ["Fobos", "Europa", "Tytan", "Księżyc"], 3)
+        };
+
+        var quiz = new Quiz
+        {
+            Title = "Example quiz",
+            Slug = ExampleQuizSlug,
+            Description = "Przykładowy quiz z pięcioma pytaniami: z obrazem i bez, z różną liczbą odpowiedzi. Edytuj go lub usuń w panelu administratora.",
+            ImageUrl = "/images/example-article.svg",
+            CreatedAt = DateTime.UtcNow,
+            IsPublished = true,
+            IsActive = true,
+            IsFeatured = true
+        };
+
+        for (var i = 0; i < questions.Length; i++)
+        {
+            var question = new QuizQuestion
+            {
+                QuestionText = questions[i].Text,
+                ImageUrl = questions[i].ImageUrl,
+                OrderIndex = i
+            };
+
+            for (var j = 0; j < questions[i].Answers.Length; j++)
+            {
+                question.Answers.Add(new QuizAnswer
+                {
+                    AnswerText = questions[i].Answers[j],
+                    IsCorrect = j == questions[i].Correct,
+                    OrderIndex = j
+                });
+            }
+
+            quiz.Questions.Add(question);
+        }
+
+        context.Quizzes.Add(quiz);
+        context.SaveChanges();
+    }
+
+    private static void SeedExampleArticle(AppDbContext context)
     {
         if (context.Articles.Any())
         {

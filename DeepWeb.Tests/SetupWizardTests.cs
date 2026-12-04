@@ -93,10 +93,22 @@ public class SetupWizardTests : IClassFixture<FreshInstallFactory>
         Assert.Contains("/images/example-article.svg", articleHtml);
         Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/images/example-article.svg")).StatusCode);
 
+        var quiz = await _factory.WithDbAsync(db => db.Quizzes
+            .Include(q => q.Questions).ThenInclude(q => q.Answers)
+            .SingleAsync());
+        Assert.Equal("Example quiz", quiz.Title);
+        Assert.True(quiz.IsPublished && quiz.IsActive && quiz.IsFeatured);
+        Assert.Equal(5, quiz.Questions.Count);
+        Assert.All(quiz.Questions, q => Assert.Single(q.Answers, a => a.IsCorrect));
+        Assert.Contains(quiz.Questions, q => q.ImageUrl != null);
+        var quizHtml = await anonymous.GetStringAsync("/quiz/example-quiz");
+        Assert.Contains("Ile planet liczy Układ Słoneczny?", quizHtml);
+
         // Ponowne zakończenie kreatora nie dubluje przykładowej treści.
         token = await DeepWebFactory.GetAntiforgeryTokenAsync(admin, "/setup/4");
         await admin.PostAsync("/setup/4?handler=Finish", SecurityTests.Form(token));
         Assert.Equal(1, await _factory.WithDbAsync(db => db.Articles.CountAsync()));
+        Assert.Equal(1, await _factory.WithDbAsync(db => db.Quizzes.CountAsync()));
     }
 
     [Fact]
