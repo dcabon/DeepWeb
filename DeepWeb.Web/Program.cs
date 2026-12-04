@@ -81,12 +81,18 @@ builder.Services.AddHttpsRedirection(options =>
     options.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
 });
 
+// Prod: ciasteczka tylko po HTTPS z prefiksem __Host-. Development: dopuszczamy też http://localhost
+// (profil "http"), a prefiks __Host- wymaga flagi Secure, więc lokalnie używamy nazw bez prefiksu.
+var isDevelopment = builder.Environment.IsDevelopment();
+var cookieSecurePolicy = isDevelopment ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+var cookiePrefix = isDevelopment ? string.Empty : "__Host-";
+
 builder.Services.AddAuthentication("AdminCookie")
     .AddCookie("AdminCookie", options =>
     {
-        options.Cookie.Name = "__Host-DeepWeb.Admin";
+        options.Cookie.Name = cookiePrefix + "DeepWeb.Admin";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
         options.Cookie.SameSite = SameSiteMode.Strict;
         options.LoginPath = "/admin/login";
         options.LogoutPath = "/admin/logout";
@@ -105,9 +111,9 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddAntiforgery(options =>
 {
-    options.Cookie.Name = "__Host-DeepWeb.AntiForgery";
+    options.Cookie.Name = cookiePrefix + "DeepWeb.AntiForgery";
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.Cookie.SameSite = SameSiteMode.Strict;
 });
 
